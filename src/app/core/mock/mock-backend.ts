@@ -44,6 +44,15 @@ export class MockBackend {
     if (item && !action && method === 'GET') {
       return ok({ ...item });
     }
+    if (item && !action && method === 'PUT') {
+      const { storageLocation } = req.body as { storageLocation: string };
+      if (typeof storageLocation !== 'string' || !storageLocation.trim() || storageLocation.length > 255) {
+        throw this.fail(req, 400, 'Invalid storage location');
+      }
+      const updated = { ...item, storageLocation: storageLocation.trim() };
+      this.items = this.items.map((i) => (i.id === item.id ? updated : i));
+      return ok(updated);
+    }
     if (item && !action && method === 'DELETE') {
       if (req.headers.get('X-User-Role') !== 'Admin') {
         throw this.fail(req, 403, 'Only Admins can delete items');

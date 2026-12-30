@@ -22,14 +22,14 @@ describe('InventoryList', () => {
     await fixture.whenStable();
 
     expect(search).toHaveBeenCalledWith('', 'All');
-    expect((fixture.nativeElement as HTMLElement).querySelectorAll('tr[mat-row]')).toHaveLength(18);
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('tr[mat-row]')).toHaveLength(INVENTORY_SEED.length);
   });
 
   it('shows delete buttons to Admins only', async () => {
     const fixture = TestBed.createComponent(InventoryList);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelectorAll('button[aria-label^="Delete"]')).toHaveLength(18);
+    expect(el.querySelectorAll('button[aria-label^="Delete"]')).toHaveLength(INVENTORY_SEED.length);
 
     TestBed.inject(AuthService).setRole('Viewer');
     await fixture.whenStable();
@@ -42,7 +42,7 @@ describe('InventoryList', () => {
     await fixture.whenStable();
 
     const links = (fixture.nativeElement as HTMLElement).querySelectorAll('a[aria-label^="Receive delivery"]');
-    expect(links).toHaveLength(18);
+    expect(links).toHaveLength(INVENTORY_SEED.length);
     expect(links[0].getAttribute('href')).toBe('/inventory/itm-001/receive');
   });
 

@@ -13,8 +13,9 @@ model InventoryItem {
   id        String     @id @default(cuid())
   name      String     @db.VarChar(255)
   sku       String     @unique @db.VarChar(50)
-  category  String     @db.VarChar(50) // 'Electronics' | 'Apparel' | 'Tools' | 'Office' | 'Food'
+  category  String     @db.VarChar(50)
   stock     Int        @default(0)
+  storageLocation String? @db.VarChar(255)
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
   suppliers Supplier[]

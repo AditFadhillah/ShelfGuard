@@ -1,4 +1,11 @@
-export const ITEM_CATEGORIES = ['Electronics', 'Apparel', 'Tools', 'Office', 'Food'] as const;
+export const ITEM_CATEGORIES = [
+  'Furniture',
+  'Computers and storage',
+  'Peripherals',
+  'Cables and accessories',
+  'Office supplies',
+  'Printing',
+] as const;
 export type ItemCategory = (typeof ITEM_CATEGORIES)[number];
 
 export type StockStatus = 'In Stock' | 'Low Stock' | 'Out of Stock';
@@ -19,6 +26,7 @@ export interface InventoryItem {
   sku: string; // unique, format 'ABC-12345'
   category: ItemCategory;
   stock: number; // integer >= 0
+  storageLocation?: string | null;
   suppliers: Supplier[];
 }
 

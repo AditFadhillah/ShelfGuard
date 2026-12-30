@@ -15,10 +15,10 @@ describe('InventoryService (against the mock backend)', () => {
 
   afterEach(() => vi.restoreAllMocks());
 
-  it('seeds 18 items covering every category and status', async () => {
+  it('seeds office items covering every category and status', async () => {
     const items = await firstValueFrom(service.search(''));
-    expect(items).toHaveLength(18);
-    expect(new Set(items.map((i) => i.category)).size).toBe(5);
+    expect(items).toHaveLength(24);
+    expect(new Set(items.map((i) => i.category)).size).toBe(6);
     for (const status of ['In Stock', 'Low Stock', 'Out of Stock'] as const) {
       expect((await firstValueFrom(service.search('', status))).length).toBeGreaterThan(0);
     }
@@ -54,27 +54,27 @@ describe('InventoryService (against the mock backend)', () => {
     const input = {
       name: 'Test Item',
       sku: 'TST-00001',
-      category: 'Office' as const,
+      category: 'Office supplies' as const,
       stock: 4,
       suppliers: [{ name: 'Acme', leadTimeDays: 2 }],
     };
-    expect((await firstValueFrom(service.create(input))).id).toBe('itm-019');
+    expect((await firstValueFrom(service.create(input))).id).toBe('itm-025');
     expect(await firstValueFrom(service.skuExists('TST-00001'))).toBe(true);
-    expect(await firstValueFrom(service.search(''))).toHaveLength(19);
+    expect(await firstValueFrom(service.search(''))).toHaveLength(25);
     await expect(firstValueFrom(service.create(input))).rejects.toMatchObject({ status: 409 });
   });
 
   it('deletes an item as Admin', async () => {
     await firstValueFrom(service.delete('itm-001'));
     const items = await firstValueFrom(service.search(''));
-    expect(items).toHaveLength(17);
+    expect(items).toHaveLength(23);
     expect(items.some((i) => i.id === 'itm-001')).toBe(false);
   });
 
   it('refuses to delete as Viewer (403) because of the X-User-Role header', async () => {
     TestBed.inject(AuthService).setRole('Viewer');
     await expect(firstValueFrom(service.delete('itm-001'))).rejects.toMatchObject({ status: 403 });
-    expect(await firstValueFrom(service.search(''))).toHaveLength(18);
+    expect(await firstValueFrom(service.search(''))).toHaveLength(24);
   });
 
   it('adds a delivery to the stock level', async () => {

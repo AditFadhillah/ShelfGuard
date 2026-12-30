@@ -33,6 +33,10 @@ export class InventoryService {
     return this.http.delete<void>(`${this.apiUrl}/${encodeURIComponent(id)}`);
   }
 
+  updateLocation(id: string, storageLocation: string): Observable<InventoryItem> {
+    return this.http.put<InventoryItem>(`${this.apiUrl}/${encodeURIComponent(id)}`, { storageLocation });
+  }
+
   receive(id: string, quantity: number): Observable<InventoryItem> {
     return this.http.post<InventoryItem>(`${this.apiUrl}/${encodeURIComponent(id)}/receive`, { quantity });
   }

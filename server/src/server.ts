@@ -6,6 +6,15 @@ import cors from '@fastify/cors';
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool } from 'pg';
+import { ITEM_CATEGORIES, ItemCategory } from '../../src/app/core/models/inventory.model';
+
+interface InventoryWriteBody {
+  name?: string;
+  sku?: string;
+  stock?: number;
+  category?: ItemCategory;
+  storageLocation?: string;
+}
 
 // Load .env.local
 config({ path: path.resolve(process.cwd(), '.env.local') });
@@ -123,17 +132,25 @@ app.get<{ Querystring: { sku: string } }>(
 );
 
 // POST /api/inventory - Create new item
-app.post<{ Body: any }>(
+app.post<{ Body: InventoryWriteBody }>(
   '/api/inventory',
   async (request, reply) => {
     try {
-      const { name, sku, stock, category } = request.body;
+      const { name, sku, stock, category, storageLocation } = request.body;
 
       // Validation
       if (!name || !sku || stock === undefined) {
         return reply
           .status(400)
           .send({ error: 'Missing required fields: name, sku, stock' });
+      }
+
+      if (!category || !ITEM_CATEGORIES.includes(category)) {
+        return reply.status(400).send({ error: 'Invalid category' });
+      }
+      if (storageLocation !== undefined &&
+          (typeof storageLocation !== 'string' || !storageLocation.trim() || storageLocation.length > 255)) {
+        return reply.status(400).send({ error: 'Storage location must be between 1 and 255 characters' });
       }
 
       // Check if SKU already exists
@@ -149,8 +166,9 @@ app.post<{ Body: any }>(
         data: {
           name,
           sku,
-          stock: parseInt(stock),
-          category: category || 'General',
+          stock: parseInt(String(stock), 10),
+          category,
+          ...(storageLocation && { storageLocation: storageLocation.trim() }),
         },
         include: { suppliers: true },
       });
@@ -164,12 +182,20 @@ app.post<{ Body: any }>(
 );
 
 // PUT /api/inventory/:id - Update item
-app.put<{ Params: { id: string }; Body: any }>(
+app.put<{ Params: { id: string }; Body: InventoryWriteBody }>(
   '/api/inventory/:id',
   async (request, reply) => {
     try {
       const { id } = request.params;
-      const { name, sku, stock, category } = request.body;
+      const { name, sku, stock, category, storageLocation } = request.body;
+
+      if (category !== undefined && !ITEM_CATEGORIES.includes(category)) {
+        return reply.status(400).send({ error: 'Invalid category' });
+      }
+      if (storageLocation !== undefined &&
+          (typeof storageLocation !== 'string' || !storageLocation.trim() || storageLocation.length > 255)) {
+        return reply.status(400).send({ error: 'Storage location must be between 1 and 255 characters' });
+      }
 
       // Check if item exists
       const existing = await prisma.inventoryItem.findUnique({
@@ -196,8 +222,9 @@ app.put<{ Params: { id: string }; Body: any }>(
         data: {
           ...(name && { name }),
           ...(sku && { sku }),
-          ...(stock !== undefined && { stock: parseInt(stock) }),
+          ...(stock !== undefined && { stock: parseInt(String(stock), 10) }),
           ...(category && { category }),
+          ...(storageLocation !== undefined && { storageLocation: storageLocation.trim() }),
         },
         include: { suppliers: true },
       });
