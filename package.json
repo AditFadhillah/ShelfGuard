@@ -8,6 +8,7 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
+    "test:server": "vitest run server",
     "db:push": "prisma db push",
     "db:generate": "prisma7 generate",
     "db:seed": "tsx prisma/seed.ts",

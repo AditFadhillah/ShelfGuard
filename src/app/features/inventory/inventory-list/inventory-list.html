@@ -1,4 +1,5 @@
 <h1>Inventory</h1>
+<a mat-button routerLink="/inventory/dispatches">Office dispatch history</a>
 
 <div class="filters">
   <mat-form-field class="search">
@@ -56,6 +57,13 @@
         [attr.aria-label]="'Print label for ' + item.name"
       >
         <mat-icon>print</mat-icon>
+      </a>
+      <a
+        mat-icon-button
+        [routerLink]="['/inventory', item.id, 'dispatch']"
+        [attr.aria-label]="'Send ' + item.name + ' to office'"
+      >
+        <mat-icon>outbox</mat-icon>
       </a>
       <a
         mat-icon-button

@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, effect, ElementRef, HostListener, inject, input, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -83,9 +84,14 @@ export class BoxLabel {
         this.saving.set(false);
         this.snackBar.open('Storage location saved', 'Dismiss', { duration: 3000 });
       },
-      error: () => {
+      error: (error: HttpErrorResponse) => {
         this.saving.set(false);
-        this.snackBar.open('Could not save the storage location', 'Dismiss', { duration: 3000 });
+        const detail = error.status === 0
+          ? 'Cannot contact the backend. Check the connection and restart the server.'
+          : typeof error.error?.error === 'string'
+            ? error.error.error
+            : 'Could not save the storage location';
+        this.snackBar.open(detail, 'Dismiss', { duration: 5000 });
       },
     });
   }

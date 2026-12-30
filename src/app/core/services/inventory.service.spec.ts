@@ -88,4 +88,23 @@ describe('InventoryService (against the mock backend)', () => {
     await expect(firstValueFrom(service.receive('itm-001', 1.5))).rejects.toMatchObject({ status: 400 });
     await expect(firstValueFrom(service.receive('itm-999', 5))).rejects.toMatchObject({ status: 404 });
   });
+
+  it('sends stock to an office and keeps the history after item deletion', async () => {
+    const updated = await firstValueFrom(service.dispatch('itm-001', 42, '  Main office  '));
+    expect(updated.stock).toBe(0);
+    expect((await firstValueFrom(service.getById('itm-001'))).stock).toBe(0);
+    await firstValueFrom(service.delete('itm-001'));
+    expect(await firstValueFrom(service.dispatchHistory())).toMatchObject([
+      { inventoryItemId: null, itemName: 'Wireless Mouse', sku: 'ELE-10001', quantity: 42, office: 'Main office' },
+    ]);
+  });
+
+  it('rejects invalid and excessive dispatches without changing stock or history', async () => {
+    await expect(firstValueFrom(service.dispatch('itm-001', 43, 'Main'))).rejects.toMatchObject({ status: 409 });
+    await expect(firstValueFrom(service.dispatch('itm-001', 1.5, 'Main'))).rejects.toMatchObject({ status: 400 });
+    await expect(firstValueFrom(service.dispatch('itm-001', 1, '  '))).rejects.toMatchObject({ status: 400 });
+    await expect(firstValueFrom(service.dispatch('itm-999', 1, 'Main'))).rejects.toMatchObject({ status: 404 });
+    expect((await firstValueFrom(service.getById('itm-001'))).stock).toBe(42);
+    expect(await firstValueFrom(service.dispatchHistory())).toEqual([]);
+  });
 });

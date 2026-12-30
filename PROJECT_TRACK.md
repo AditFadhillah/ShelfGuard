@@ -219,3 +219,10 @@ These items are planned work, not completed features.
 - [x] Encode the internal SKU in a Code 128 barcode, independently of any external product barcode.
 - [x] Use the print date, refreshed when printing begins.
 - [ ] Verify the printed barcode scans to the intended value with a physical scanner.
+
+### 11.3 Office dispatches
+
+- [x] Send a selected quantity to a named office without deleting the inventory item.
+- [x] Prevent dispatches from exceeding available stock, including concurrent requests.
+- [x] Keep and display dispatch history, including records for items deleted later.
+- [x] Allow browser `PUT` requests so storage locations can be saved.

@@ -1,0 +1,34 @@
+<mat-card>
+  <mat-card-header><mat-card-title>Send to Office</mat-card-title></mat-card-header>
+  <mat-card-content>
+    @if (item(); as item) {
+      <p class="summary"><strong>{{ item.name }}</strong> ({{ item.sku }}) currently has {{ item.stock }} in stock.</p>
+      <form [formGroup]="form" (ngSubmit)="submit()" class="form">
+        <mat-form-field>
+          <mat-label>Office name</mat-label>
+          <input matInput formControlName="office" maxlength="255" />
+          <mat-error>Enter an office name</mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Quantity to send</mat-label>
+          <input matInput type="number" formControlName="quantity" min="1" [max]="item.stock" step="1" />
+          @if (newStock() !== null) {
+            <mat-hint>Remaining stock: {{ newStock() }}</mat-hint>
+          } @else if (quantity.value && quantity.value > item.stock) {
+            <mat-hint>Cannot send more than the available stock</mat-hint>
+          }
+          <mat-error>Enter a whole number, 1 or more</mat-error>
+        </mat-form-field>
+        <div class="actions">
+          <button mat-button type="button" (click)="router.navigateByUrl('/inventory')">Cancel</button>
+          <button mat-flat-button type="submit" [disabled]="!canSubmit()">Send to Office</button>
+        </div>
+      </form>
+    } @else if (failed()) {
+      <p>Could not load the item.</p>
+      <button mat-button type="button" (click)="router.navigateByUrl('/inventory')">Back to inventory</button>
+    } @else {
+      <p>Loading...</p>
+    }
+  </mat-card-content>
+</mat-card>

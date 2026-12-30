@@ -7,6 +7,7 @@ import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool } from 'pg';
 import { ITEM_CATEGORIES, ItemCategory } from '../../src/app/core/models/inventory.model';
+import { corsOptions } from './cors-options';
 
 interface InventoryWriteBody {
   name?: string;
@@ -36,10 +37,7 @@ const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
 
 // Register CORS with permissive settings for development
-app.register(cors, {
-  origin: true,
-  credentials: true,
-});
+app.register(cors, corsOptions);
 
 // ============================================================================
 // INVENTORY ENDPOINTS
@@ -272,8 +270,8 @@ app.post<{ Params: { id: string }; Body: { quantity: number } }>(
       const { id } = request.params;
       const { quantity } = request.body;
 
-      if (!quantity || quantity <= 0) {
-        return reply.status(400).send({ error: 'Quantity must be a positive number' });
+      if (!Number.isInteger(quantity) || quantity <= 0 || quantity > 2147483647) {
+        return reply.status(400).send({ error: 'Quantity must be a positive whole number' });
       }
 
       const item = await prisma.inventoryItem.findUnique({
@@ -287,7 +285,7 @@ app.post<{ Params: { id: string }; Body: { quantity: number } }>(
       const updated = await prisma.inventoryItem.update({
         where: { id },
         data: {
-          stock: item.stock + quantity,
+          stock: { increment: quantity },
         },
         include: { suppliers: true },
       });
@@ -299,6 +297,59 @@ app.post<{ Params: { id: string }; Body: { quantity: number } }>(
     }
   }
 );
+
+// POST /api/inventory/:id/dispatch - Send stock to an office
+app.post<{ Params: { id: string }; Body: { quantity: number; office: string } }>(
+  '/api/inventory/:id/dispatch',
+  async (request, reply) => {
+    try {
+      const { id } = request.params;
+      const { quantity, office } = request.body ?? {};
+      if (!Number.isInteger(quantity) || quantity <= 0 || quantity > 2147483647 ||
+          typeof office !== 'string' || !office.trim() || office.trim().length > 255) {
+        return reply.status(400).send({ error: 'Enter a valid quantity and office name' });
+      }
+
+      const result = await prisma.$transaction(async (tx) => {
+        const updated = await tx.inventoryItem.updateMany({
+          where: { id, stock: { gte: quantity } },
+          data: { stock: { decrement: quantity } },
+        });
+        if (updated.count === 0) {
+          const exists = await tx.inventoryItem.findUnique({ where: { id }, select: { id: true } });
+          return { error: exists ? 'insufficient' as const : 'missing' as const };
+        }
+        const item = await tx.inventoryItem.findUniqueOrThrow({ where: { id }, include: { suppliers: true } });
+        await tx.officeDispatch.create({
+          data: {
+            inventoryItemId: item.id,
+            itemName: item.name,
+            sku: item.sku,
+            office: office.trim(),
+            quantity,
+          },
+        });
+        return { item };
+      });
+
+      if (result.error === 'missing') return reply.status(404).send({ error: 'Item not found' });
+      if (result.error === 'insufficient') return reply.status(409).send({ error: 'Not enough stock available' });
+      return reply.send(result.item);
+    } catch (error) {
+      request.log.error(error);
+      return reply.status(500).send({ error: 'Failed to send stock to office' });
+    }
+  },
+);
+
+app.get('/api/dispatches', async (request, reply) => {
+  try {
+    return await prisma.officeDispatch.findMany({ orderBy: { createdAt: 'desc' } });
+  } catch (error) {
+    request.log.error(error);
+    return reply.status(500).send({ error: 'Failed to load dispatch history' });
+  }
+});
 
 // ============================================================================
 // HEALTH CHECK

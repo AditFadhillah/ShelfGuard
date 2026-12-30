@@ -1,0 +1,24 @@
+<a mat-button routerLink="/inventory">Back to inventory</a>
+<h1>Office dispatch history</h1>
+@if (loading()) {
+  <p>Loading dispatch history...</p>
+} @else if (failed()) {
+  <p>Could not load dispatch history.</p>
+} @else if (!dispatches().length) {
+  <p>No office dispatches yet.</p>
+} @else {
+  <table>
+    <thead><tr><th>Date</th><th>Item</th><th>SKU</th><th>Office</th><th>Quantity</th></tr></thead>
+    <tbody>
+      @for (dispatch of dispatches(); track dispatch.id) {
+        <tr>
+          <td>{{ dispatch.createdAt | date:'medium' }}</td>
+          <td>{{ dispatch.itemName }}</td>
+          <td>{{ dispatch.sku }}</td>
+          <td>{{ dispatch.office }}</td>
+          <td>{{ dispatch.quantity }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}

@@ -19,6 +19,18 @@ model InventoryItem {
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
   suppliers Supplier[]
+  dispatches OfficeDispatch[]
+}
+
+model OfficeDispatch {
+  id              String         @id @default(cuid())
+  inventoryItemId String?
+  inventoryItem   InventoryItem? @relation(fields: [inventoryItemId], references: [id], onDelete: SetNull)
+  itemName        String         @db.VarChar(255)
+  sku             String         @db.VarChar(50)
+  office          String         @db.VarChar(255)
+  quantity        Int
+  createdAt       DateTime       @default(now())
 }
 
 model Supplier {

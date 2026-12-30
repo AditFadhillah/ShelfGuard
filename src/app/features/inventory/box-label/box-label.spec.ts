@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { of, throwError } from 'rxjs';
 import { INVENTORY_SEED } from '../../../core/data/mock-data';
 import { InventoryService } from '../../../core/services/inventory.service';
@@ -58,5 +60,24 @@ describe('BoxLabel', () => {
     const print = Array.from(el.querySelectorAll('button')).find((button) => button.textContent?.includes('Print label'))!;
     expect(print.disabled).toBe(true);
     expect(el.querySelector('.label')?.textContent).toContain('Not set');
+  });
+
+  it('explains connection failures when a location cannot be saved', async () => {
+    updateLocation.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
+    const snackBar = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+    const fixture = TestBed.createComponent(BoxLabel);
+    fixture.componentRef.setInput('id', item.id);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const location = el.querySelector('input')!;
+    location.value = 'Shelf A-1';
+    location.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    el.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    expect(snackBar).toHaveBeenCalledWith(
+      'Cannot contact the backend. Check the connection and restart the server.',
+      'Dismiss',
+      { duration: 5000 },
+    );
   });
 });

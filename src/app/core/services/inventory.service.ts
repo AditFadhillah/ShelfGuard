@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
-import { InventoryItem, NewInventoryItem, StockFilter } from '../models/inventory.model';
+import { InventoryItem, NewInventoryItem, OfficeDispatch, StockFilter } from '../models/inventory.model';
 import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
@@ -39,5 +39,13 @@ export class InventoryService {
 
   receive(id: string, quantity: number): Observable<InventoryItem> {
     return this.http.post<InventoryItem>(`${this.apiUrl}/${encodeURIComponent(id)}/receive`, { quantity });
+  }
+
+  dispatch(id: string, quantity: number, office: string): Observable<InventoryItem> {
+    return this.http.post<InventoryItem>(`${this.apiUrl}/${encodeURIComponent(id)}/dispatch`, { quantity, office });
+  }
+
+  dispatchHistory(): Observable<OfficeDispatch[]> {
+    return this.http.get<OfficeDispatch[]>(`${environment.apiUrl}/api/dispatches`);
   }
 }

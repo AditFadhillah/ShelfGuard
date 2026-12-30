@@ -16,12 +16,13 @@ npm start               # http://localhost:4201
 
 # Testing & build
 npm test                # unit tests (Vitest)
+npm run test:server     # backend tests
 npm run build           # production build
 ```
 
 **Requires Node.js 24+** and `.env.local` with `DATABASE_URL` set.
 
-For an existing database, apply `prisma/add-storage-location.sql` using a PostgreSQL client before starting the updated backend. Review and recategorize existing items into the office categories; the schema change does not remove or recategorize data. The optional `npm run db:seed` adds sample office items with illustrative stock levels and suppliers; it preserves existing SKUs and only seeds team members if the team table is empty. Review existing inventory first to avoid duplicate products with different SKUs.
+For an existing database, apply `prisma/add-storage-location.sql` and `prisma/add-office-dispatch.sql` using a PostgreSQL client before starting the updated backend. Review and recategorize existing items into the office categories; the schema changes do not remove or recategorize data. The optional `npm run db:seed` adds sample office items with illustrative stock levels and suppliers; it preserves existing SKUs and only seeds team members if the team table is empty. Review existing inventory first to avoid duplicate products with different SKUs.
 
 ## Features
 
@@ -29,6 +30,7 @@ For an existing database, apply `prisma/add-storage-location.sql` using a Postgr
 - **Inventory** (`/inventory`): search by name or SKU, status filter, Admin-only delete with confirmation.
 - **Add item** (`/inventory/new`): reactive form with async "SKU already exists" check, suppliers list.
 - **Receive delivery** (`/inventory/:id/receive`): add stock with live preview. Open to Admins and Viewers.
+- **Send to office** (`/inventory/:id/dispatch`): record an office name and quantity, reducing stock without deleting the item. `/inventory/dispatches` shows the history, including dispatches for subsequently deleted items.
 - **Box labels** (`/inventory/:id/label`): save an item's storage location and print a label with its name, Code 128 barcode encoding the internal SKU, SKU, location, and print date.
 - **Settings** (`/settings`): team table, Admin only (redirects with warning for Viewers).
 - **Database-first**: all changes persist to PostgreSQL via Prisma ORM. Real HTTP API, no mocking.
@@ -136,7 +138,7 @@ flowchart TD
 
 ### Database Schema
 
-Three core tables managed by Prisma:
+Core tables managed by Prisma:
 
 ```
 InventoryItem
@@ -149,6 +151,15 @@ InventoryItem
   createdAt: DateTime
   updatedAt: DateTime
   suppliers: Supplier[] (relation)
+
+OfficeDispatch
+  id: String (PK)
+  inventoryItemId: String? (FK, cleared if the item is deleted)
+  itemName: String
+  sku: String
+  office: String
+  quantity: Int
+  createdAt: DateTime
 
 Supplier
   id: String (PK)
@@ -179,6 +190,8 @@ TeamMember
 | PUT | `/api/inventory/:id` | Update item | InventoryService → server.ts |
 | DELETE | `/api/inventory/:id` | Delete item | InventoryService → server.ts |
 | POST | `/api/inventory/:id/receive` | Add received stock | InventoryService → server.ts |
+| POST | `/api/inventory/:id/dispatch` | Send stock to a named office | InventoryService → server.ts |
+| GET | `/api/dispatches` | List office dispatch history | InventoryService → server.ts |
 
 ### Component Relationships
 
@@ -294,6 +307,7 @@ prisma/
   schema.prisma       Database schema (InventoryItem, Supplier, TeamMember)
   seed.ts             Optional office sample inventory and team seed
   add-storage-location.sql  Additive schema update for existing databases
+  add-office-dispatch.sql   Add dispatch history table for existing databases
 ```
 
 ## Development Workflow

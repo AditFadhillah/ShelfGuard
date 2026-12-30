@@ -1,7 +1,7 @@
 import { HttpErrorResponse, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { INVENTORY_SEED, TEAM_SEED } from '../data/mock-data';
-import { getStockStatus, InventoryItem, NewInventoryItem, StockFilter } from '../models/inventory.model';
+import { getStockStatus, InventoryItem, NewInventoryItem, OfficeDispatch, StockFilter } from '../models/inventory.model';
 
 const ok = (body: unknown, status = 200) => new HttpResponse({ status, body });
 
@@ -10,12 +10,17 @@ const ok = (body: unknown, status = 200) => new HttpResponse({ status, body });
 export class MockBackend {
   private items = structuredClone(INVENTORY_SEED) as InventoryItem[];
   private nextId = this.items.length + 1;
+  private dispatches: OfficeDispatch[] = [];
+  private nextDispatchId = 1;
 
   handle(req: HttpRequest<unknown>): HttpResponse<unknown> {
     const [resource, id, action] = req.url.replace(/^\/api\//, '').split('/');
 
     if (resource === 'team' && req.method === 'GET') {
       return ok([...TEAM_SEED]);
+    }
+    if (resource === 'dispatches' && req.method === 'GET') {
+      return ok([...this.dispatches]);
     }
     if (resource === 'inventory') {
       return this.inventoryRoute(req, id, action);
@@ -58,10 +63,16 @@ export class MockBackend {
         throw this.fail(req, 403, 'Only Admins can delete items');
       }
       this.items = this.items.filter((i) => i.id !== item.id);
+      this.dispatches = this.dispatches.map((dispatch) =>
+        dispatch.inventoryItemId === item.id ? { ...dispatch, inventoryItemId: null } : dispatch,
+      );
       return ok(null, 204);
     }
     if (item && action === 'receive' && method === 'POST') {
       return this.receive(req, item);
+    }
+    if (item && action === 'dispatch' && method === 'POST') {
+      return this.dispatch(req, item);
     }
     throw this.fail(req, 405, 'Method not allowed');
   }
@@ -92,6 +103,27 @@ export class MockBackend {
     }
     const updated = { ...item, stock: item.stock + quantity };
     this.items = this.items.map((i) => (i.id === item.id ? updated : i));
+    return ok(updated);
+  }
+
+  private dispatch(req: HttpRequest<unknown>, item: InventoryItem): HttpResponse<unknown> {
+    const { quantity, office } = req.body as { quantity: number; office: string };
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 2147483647 ||
+        typeof office !== 'string' || !office.trim() || office.trim().length > 255) {
+      throw this.fail(req, 400, 'Enter a valid quantity and office name');
+    }
+    if (quantity > item.stock) throw this.fail(req, 409, 'Not enough stock available');
+    const updated = { ...item, stock: item.stock - quantity };
+    this.items = this.items.map((i) => (i.id === item.id ? updated : i));
+    this.dispatches.unshift({
+      id: `dispatch-${this.nextDispatchId++}`,
+      inventoryItemId: item.id,
+      itemName: item.name,
+      sku: item.sku,
+      office: office.trim(),
+      quantity,
+      createdAt: new Date().toISOString(),
+    });
     return ok(updated);
   }
 

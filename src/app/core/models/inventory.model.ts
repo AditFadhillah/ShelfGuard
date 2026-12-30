@@ -32,6 +32,16 @@ export interface InventoryItem {
 
 export type NewInventoryItem = Omit<InventoryItem, 'id'>;
 
+export interface OfficeDispatch {
+  id: string;
+  inventoryItemId: string | null;
+  itemName: string;
+  sku: string;
+  office: string;
+  quantity: number;
+  createdAt: string;
+}
+
 export function getStockStatus(stock: number): StockStatus {
   if (stock === 0) {
     return 'Out of Stock';
