@@ -31,7 +31,7 @@ For an existing database, apply `prisma/add-storage-location.sql` and `prisma/ad
 - **Add item** (`/inventory/new`): reactive form with async "SKU already exists" check, suppliers list.
 - **Receive delivery** (`/inventory/:id/receive`): add stock with live preview. Open to Admins and Viewers.
 - **Send to office** (`/inventory/:id/dispatch`): record an office name and quantity, reducing stock without deleting the item. `/inventory/dispatches` shows the history, including dispatches for subsequently deleted items.
-- **Box labels** (`/inventory/:id/label`): save an item's storage location and print a label with its name, Code 128 barcode encoding the internal SKU, SKU, location, and print date.
+- **Box labels** (`/inventory/:id/label`): print 1–10 identical labels on sheets, each with the item name, Code 128 barcode encoding the internal SKU, SKU, and print date. Stored locations are not shown on labels.
 - **Settings** (`/settings`): team table, Admin only (redirects with warning for Viewers).
 - **Database-first**: all changes persist to PostgreSQL via Prisma ORM. Real HTTP API, no mocking.
 

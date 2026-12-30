@@ -1,10 +1,17 @@
+.label-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4mm;
+  margin-top: 24px;
+  max-width: 190mm;
+}
+
 .label {
   border: 2px solid #222;
   box-sizing: border-box;
-  margin-top: 24px;
-  max-width: 150mm;
-  padding: 8mm;
+  padding: 4mm;
   overflow-wrap: anywhere;
+  break-inside: avoid;
 }
 
 .label svg {
@@ -17,8 +24,13 @@
   .controls {
     display: none;
   }
-  .label {
+  .label-grid {
     margin: 0;
-    break-inside: avoid;
+  }
+}
+
+@media screen and (max-width: 600px) {
+  .label-grid {
+    grid-template-columns: 1fr;
   }
 }

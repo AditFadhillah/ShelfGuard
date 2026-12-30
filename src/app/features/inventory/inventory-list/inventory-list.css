@@ -8,8 +8,16 @@
   flex: 1 1 280px;
 }
 
+.table-container {
+  overflow-x: auto;
+}
+
 table {
   width: 100%;
+}
+
+.mat-column-actions {
+  white-space: nowrap;
 }
 
 .empty {

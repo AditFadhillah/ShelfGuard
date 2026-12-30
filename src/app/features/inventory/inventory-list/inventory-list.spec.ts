@@ -44,6 +44,7 @@ describe('InventoryList', () => {
     const links = (fixture.nativeElement as HTMLElement).querySelectorAll('a[aria-label^="Receive delivery"]');
     expect(links).toHaveLength(INVENTORY_SEED.length);
     expect(links[0].getAttribute('href')).toBe('/inventory/itm-001/receive');
+    expect(links[0].querySelector('mat-icon')?.textContent?.trim()).toBe('add');
   });
 
   it('links each item to its printable label', async () => {
@@ -62,6 +63,7 @@ describe('InventoryList', () => {
     const links = (fixture.nativeElement as HTMLElement).querySelectorAll('a[aria-label^="Send "]');
     expect(links).toHaveLength(INVENTORY_SEED.length);
     expect(links[0].getAttribute('href')).toBe('/inventory/itm-001/dispatch');
+    expect(links[0].querySelector('mat-icon')?.textContent?.trim()).toBe('local_shipping');
   });
 
   it('shows an empty state when nothing matches', async () => {

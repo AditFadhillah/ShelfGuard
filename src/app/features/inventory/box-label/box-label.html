@@ -7,35 +7,32 @@
     } @else if (failed()) {
       <p>Could not load the item.</p>
     }
-    @if (item(); as item) {
-      <form (submit)="saveLocation(); $event.preventDefault()">
-        <mat-form-field>
-          <mat-label>Storage location</mat-label>
-          <input matInput [formControl]="location" maxlength="255" />
-          <mat-error>Enter a storage location</mat-error>
-        </mat-form-field>
-        <button mat-button type="submit" [disabled]="location.invalid || !location.value.trim() || saving()">Save location</button>
-      </form>
+    @if (item()) {
+      <mat-form-field>
+        <mat-label>Number of labels</mat-label>
+        <input matInput type="number" [formControl]="quantity" min="1" [max]="maxLabels" step="1" />
+        <mat-error>Enter a whole number from 1 to {{ maxLabels }}</mat-error>
+      </mat-form-field>
       @if (barcodeError()) {
         <p>Cannot generate a barcode for this SKU.</p>
       }
       <button mat-flat-button type="button" (click)="print()"
-        [disabled]="barcodeError() || saving() || !item.storageLocation || location.value.trim() !== item.storageLocation">
-        Print label
+        [disabled]="barcodeError() || !labels().length">
+        Print labels
       </button>
-      @if (!item.storageLocation || location.value.trim() !== item.storageLocation) {
-        <p>Save a storage location before printing.</p>
-      }
     }
   </div>
 
   @if (item(); as item) {
-    <section class="label" aria-label="Box label preview">
-      <h2>{{ item.name }}</h2>
-      <svg #barcode aria-label="Barcode encoding the SKU"></svg>
-      <p><strong>SKU:</strong> {{ item.sku }}</p>
-      <p><strong>Storage location:</strong> {{ item.storageLocation || 'Not set' }}</p>
-      <p><strong>Print date:</strong> {{ printDate() | date:'mediumDate' }}</p>
-    </section>
+    <div class="label-grid">
+      @for (label of labels(); track label) {
+        <section class="label" [attr.aria-label]="'Box label ' + (label + 1)">
+          <h2>{{ item.name }}</h2>
+          <svg #barcode aria-label="Barcode encoding the SKU"></svg>
+          <p><strong>SKU:</strong> {{ item.sku }}</p>
+          <p><strong>Print date:</strong> {{ printDate() | date:'mediumDate' }}</p>
+        </section>
+      }
+    </div>
   }
 </div>

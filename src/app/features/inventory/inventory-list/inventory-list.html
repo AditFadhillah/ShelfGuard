@@ -17,6 +17,7 @@
   </mat-form-field>
 </div>
 
+<div class="table-container" role="region" aria-label="Inventory table" tabindex="0">
 <table mat-table [dataSource]="items()">
   <ng-container matColumnDef="id">
     <th mat-header-cell *matHeaderCellDef>ID</th>
@@ -63,14 +64,14 @@
         [routerLink]="['/inventory', item.id, 'dispatch']"
         [attr.aria-label]="'Send ' + item.name + ' to office'"
       >
-        <mat-icon>outbox</mat-icon>
+        <mat-icon>local_shipping</mat-icon>
       </a>
       <a
         mat-icon-button
         [routerLink]="['/inventory', item.id, 'receive']"
         [attr.aria-label]="'Receive delivery for ' + item.name"
       >
-        <mat-icon>local_shipping</mat-icon>
+        <mat-icon>add</mat-icon>
       </a>
       <button
         *appHasRole="'Admin'"
@@ -92,3 +93,4 @@
     </td>
   </tr>
 </table>
+</div>

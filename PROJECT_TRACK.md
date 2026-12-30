@@ -213,9 +213,10 @@ These items are planned work, not completed features.
 ### 11.2 Printable box label
 
 - [x] Allow an inventory item to be selected and open a dedicated printable label preview page for that item.
-- [x] Show the item name, barcode, internal SKU, storage location, and date on a label suitable for printing and attaching to a cardboard box.
+- [x] Show the item name, barcode, internal SKU, and print date on a label suitable for printing and attaching to a cardboard box; omit storage location so labels remain usable if boxes move.
+- [x] Print 1–10 copies of the same label on sheets in a single print job.
 - [x] Add a print action and print-specific layout so the label can be printed without the application navigation and controls.
-- [x] Add and persist storage location information where needed, and allow it to be entered or updated.
+- [x] Persist existing storage location information. Location editing is not currently exposed on the label page.
 - [x] Encode the internal SKU in a Code 128 barcode, independently of any external product barcode.
 - [x] Use the print date, refreshed when printing begins.
 - [ ] Verify the printed barcode scans to the intended value with a physical scanner.
