@@ -14,6 +14,11 @@ export const routes: Routes = [
       import('./features/inventory/inventory-form/inventory-form').then((m) => m.InventoryForm),
   },
   {
+    path: 'inventory/:id/label',
+    loadComponent: () =>
+      import('./features/inventory/box-label/box-label').then((m) => m.BoxLabel),
+  },
+  {
     path: 'inventory/:id/receive',
     loadComponent: () =>
       import('./features/inventory/receive-delivery/receive-delivery').then((m) => m.ReceiveDelivery),

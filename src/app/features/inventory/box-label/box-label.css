@@ -1,0 +1,24 @@
+.label {
+  border: 2px solid #222;
+  box-sizing: border-box;
+  margin-top: 24px;
+  max-width: 150mm;
+  padding: 8mm;
+  overflow-wrap: anywhere;
+}
+
+.label svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+@media print {
+  .controls {
+    display: none;
+  }
+  .label {
+    margin: 0;
+    break-inside: avoid;
+  }
+}

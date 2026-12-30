@@ -46,6 +46,15 @@ describe('InventoryList', () => {
     expect(links[0].getAttribute('href')).toBe('/inventory/itm-001/receive');
   });
 
+  it('links each item to its printable label', async () => {
+    const fixture = TestBed.createComponent(InventoryList);
+    await fixture.whenStable();
+
+    const links = (fixture.nativeElement as HTMLElement).querySelectorAll('a[aria-label^="Print label"]');
+    expect(links).toHaveLength(INVENTORY_SEED.length);
+    expect(links[0].getAttribute('href')).toBe('/inventory/itm-001/label');
+  });
+
   it('shows an empty state when nothing matches', async () => {
     search.mockReturnValue(of([]));
     const fixture = TestBed.createComponent(InventoryList);
