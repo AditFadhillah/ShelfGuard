@@ -1,5 +1,7 @@
 # ShelfGuard: Mini Warehouse & Team Access Dashboard
 
+> Sections 1-10 describe the original mock-only project plan and are retained for historical context. The current application uses a Fastify backend and PostgreSQL; see the README for its current architecture. Section 11 tracks the next planned features.
+
 A single-workspace inventory and team-access dashboard built with **Angular 19+** (standalone components, Signals, strict TypeScript) and **Angular Material**. The app uses in-memory mock data only: no backend, no database, no login.
 
 ## 1. Goal and Audience
@@ -190,3 +192,30 @@ Run `ng build` and `ng test` before reporting a slice as done. Do not add depend
 - `ng test` passes. Tests cover the status rule, SKU validator, role guard, and `AuthService` role switching.
 - All acceptance criteria in section 4 are met.
 - A `README.md` explains how to run the app and lists the features.
+
+## 11. Planned: Office Inventory and Box Labels
+
+These items are planned work, not completed features.
+
+### 11.1 Office-focused inventory
+
+- [x] Replace the broad inventory categories with a consistent office-focused taxonomy:
+  - Furniture: chairs, desks, standing desks.
+  - Computers and storage: ThinkPad laptops, SSDs, HDDs, USB drives.
+  - Peripherals: monitors, keyboards, mice, headsets with microphones, projectors.
+  - Cables and accessories: HDMI cables, Ethernet cables, USB-C cables, mousepads.
+  - Office supplies: paper, pens, staplers, keycard holders.
+  - Printing: printers, printer ink and toner.
+- [x] Expand the sample inventory to cover these kinds of items while keeping unique internal SKUs in the existing format.
+- [x] Update category handling consistently across the UI, backend, database, and seed data. The current database was reviewed and transitioned; other existing databases require their own item review.
+- [ ] Investigate sources of real product information, including permitted API or catalogue use. Keep external product identifiers separate from internal SKUs; do not treat catalogue data as actual inventory stock.
+
+### 11.2 Printable box label
+
+- [x] Allow an inventory item to be selected and open a dedicated printable label preview page for that item.
+- [x] Show the item name, barcode, internal SKU, storage location, and date on a label suitable for printing and attaching to a cardboard box.
+- [x] Add a print action and print-specific layout so the label can be printed without the application navigation and controls.
+- [x] Add and persist storage location information where needed, and allow it to be entered or updated.
+- [x] Encode the internal SKU in a Code 128 barcode, independently of any external product barcode.
+- [x] Use the print date, refreshed when printing begins.
+- [ ] Verify the printed barcode scans to the intended value with a physical scanner.

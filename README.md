@@ -6,6 +6,7 @@ A full-stack warehouse management dashboard built with Angular 21 (frontend) and
 
 ```bash
 npm install
+npm run db:generate
 
 # Terminal 1: Backend
 npm run start:server    # http://localhost:3000
@@ -20,12 +21,15 @@ npm run build           # production build
 
 **Requires Node.js 24+** and `.env.local` with `DATABASE_URL` set.
 
+For an existing database, apply `prisma/add-storage-location.sql` using a PostgreSQL client before starting the updated backend. Review and recategorize existing items into the office categories; the schema change does not remove or recategorize data. The optional `npm run db:seed` adds sample office items with illustrative stock levels and suppliers; it preserves existing SKUs and only seeds team members if the team table is empty. Review existing inventory first to avoid duplicate products with different SKUs.
+
 ## Features
 
 - **Role switcher** in toolbar (Admin / Viewer). Viewers can view and add items; Admins have full CRUD.
 - **Inventory** (`/inventory`): search by name or SKU, status filter, Admin-only delete with confirmation.
 - **Add item** (`/inventory/new`): reactive form with async "SKU already exists" check, suppliers list.
 - **Receive delivery** (`/inventory/:id/receive`): add stock with live preview. Open to Admins and Viewers.
+- **Box labels** (`/inventory/:id/label`): save an item's storage location and print a label with its name, Code 128 barcode encoding the internal SKU, SKU, location, and print date.
 - **Settings** (`/settings`): team table, Admin only (redirects with warning for Viewers).
 - **Database-first**: all changes persist to PostgreSQL via Prisma ORM. Real HTTP API, no mocking.
 
@@ -141,6 +145,7 @@ InventoryItem
   sku: String (unique)
   category: String
   stock: Int
+  storageLocation: String? (optional)
   createdAt: DateTime
   updatedAt: DateTime
   suppliers: Supplier[] (relation)
@@ -287,7 +292,8 @@ server/
 
 prisma/
   schema.prisma       Database schema (InventoryItem, Supplier, TeamMember)
-  seed.ts             Seed script with 18 test items and 5 team members
+  seed.ts             Optional office sample inventory and team seed
+  add-storage-location.sql  Additive schema update for existing databases
 ```
 
 ## Development Workflow
