@@ -300,18 +300,20 @@ app.post<{ Params: { id: string }; Body: { quantity: number } }>(
 );
 
 // POST /api/inventory/:id/dispatch - Send stock to an office
-app.post<{ Params: { id: string }; Body: { quantity: number; office: string } }>(
+app.post<{ Params: { id: string }; Body: { quantity: number; officeId: string } }>(
   '/api/inventory/:id/dispatch',
   async (request, reply) => {
     try {
       const { id } = request.params;
-      const { quantity, office } = request.body ?? {};
+      const { quantity, officeId } = request.body ?? {};
       if (!Number.isInteger(quantity) || quantity <= 0 || quantity > 2147483647 ||
-          typeof office !== 'string' || !office.trim() || office.trim().length > 255) {
-        return reply.status(400).send({ error: 'Enter a valid quantity and office name' });
+          typeof officeId !== 'string' || !officeId.trim()) {
+        return reply.status(400).send({ error: 'Select a valid quantity and office' });
       }
 
       const result = await prisma.$transaction(async (tx) => {
+        const office = await tx.office.findUnique({ where: { id: officeId } });
+        if (!office) return { error: 'office' as const };
         const updated = await tx.inventoryItem.updateMany({
           where: { id, stock: { gte: quantity } },
           data: { stock: { decrement: quantity } },
@@ -327,7 +329,7 @@ app.post<{ Params: { id: string }; Body: { quantity: number; office: string } }>
             inventoryItemId: item.id,
             itemName: item.name,
             sku: item.sku,
-            office: office.trim(),
+            office: office.name,
             quantity,
             createdAt: now,
             status: 'Packaged',
@@ -339,6 +341,7 @@ app.post<{ Params: { id: string }; Body: { quantity: number; office: string } }>
       });
 
       if (result.error === 'missing') return reply.status(404).send({ error: 'Item not found' });
+      if (result.error === 'office') return reply.status(400).send({ error: 'Office not found' });
       if (result.error === 'insufficient') return reply.status(409).send({ error: 'Not enough stock available' });
       return reply.send(result.item);
     } catch (error) {
@@ -347,6 +350,43 @@ app.post<{ Params: { id: string }; Body: { quantity: number; office: string } }>
     }
   },
 );
+
+app.get('/api/offices', async (request, reply) => {
+  try {
+    return await prisma.office.findMany({ orderBy: { name: 'asc' } });
+  } catch (error) {
+    request.log.error(error);
+    return reply.status(500).send({ error: 'Failed to load offices' });
+  }
+});
+
+app.post<{ Body: { name: string } }>('/api/offices', async (request, reply) => {
+  const name = typeof request.body?.name === 'string' ? request.body.name.trim().normalize('NFC') : '';
+  if (!name || name.length > 255) {
+    return reply.status(400).send({ error: 'Office name must be between 1 and 255 characters' });
+  }
+  try {
+    const existing = await prisma.office.findFirst({ where: { name: { equals: name, mode: 'insensitive' } } });
+    if (existing) return reply.status(409).send({ error: 'Office already exists' });
+    const office = await prisma.office.create({ data: { name } });
+    return reply.status(201).send(office);
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'P2002') {
+      return reply.status(409).send({ error: 'Office already exists' });
+    }
+    request.log.error(error);
+    return reply.status(500).send({ error: 'Failed to add office' });
+  }
+});
+
+app.get('/api/team', async (request, reply) => {
+  try {
+    return await prisma.teamMember.findMany({ orderBy: { name: 'asc' } });
+  } catch (error) {
+    request.log.error(error);
+    return reply.status(500).send({ error: 'Failed to load team members' });
+  }
+});
 
 app.get('/api/dispatches', async (request, reply) => {
   try {

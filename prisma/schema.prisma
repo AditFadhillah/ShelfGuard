@@ -48,6 +48,11 @@ model DispatchEvent {
   @@unique([dispatchId, status])
 }
 
+model Office {
+  id   String @id @default(cuid())
+  name String @unique @db.VarChar(255)
+}
+
 model Supplier {
   id              String        @id @default(cuid())
   name            String        @db.VarChar(255)

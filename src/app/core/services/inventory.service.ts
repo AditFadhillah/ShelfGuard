@@ -41,8 +41,8 @@ export class InventoryService {
     return this.http.post<InventoryItem>(`${this.apiUrl}/${encodeURIComponent(id)}/receive`, { quantity });
   }
 
-  dispatch(id: string, quantity: number, office: string): Observable<InventoryItem> {
-    return this.http.post<InventoryItem>(`${this.apiUrl}/${encodeURIComponent(id)}/dispatch`, { quantity, office });
+  dispatch(id: string, quantity: number, officeId: string): Observable<InventoryItem> {
+    return this.http.post<InventoryItem>(`${this.apiUrl}/${encodeURIComponent(id)}/dispatch`, { quantity, officeId });
   }
 
   dispatchHistory(): Observable<OfficeDispatch[]> {

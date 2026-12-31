@@ -14,6 +14,11 @@ const pool = new Pool({ connectionString });
 const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
 
 async function seed() {
+  for (const name of ['Lyngby', 'Næstved', 'Amager']) {
+    const existing = await prisma.office.findFirst({ where: { name: { equals: name, mode: 'insensitive' } } });
+    if (!existing) await prisma.office.create({ data: { name } });
+  }
+
   for (const { id, suppliers, ...item } of INVENTORY_SEED) {
     await prisma.inventoryItem.upsert({
       where: { sku: item.sku },

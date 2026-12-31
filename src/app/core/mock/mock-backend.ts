@@ -2,6 +2,7 @@ import { HttpErrorResponse, HttpRequest, HttpResponse } from '@angular/common/ht
 import { Injectable } from '@angular/core';
 import { INVENTORY_SEED, TEAM_SEED } from '../data/mock-data';
 import { getStockStatus, InventoryItem, NewInventoryItem, OfficeDispatch, StockFilter } from '../models/inventory.model';
+import { Office } from '../models/office.model';
 
 const ok = (body: unknown, status = 200) => new HttpResponse({ status, body });
 
@@ -12,12 +13,32 @@ export class MockBackend {
   private nextId = this.items.length + 1;
   private dispatches: OfficeDispatch[] = [];
   private nextDispatchId = 1;
+  private offices: Office[] = [
+    { id: 'default-lyngby', name: 'Lyngby' },
+    { id: 'default-naestved', name: 'Næstved' },
+    { id: 'default-amager', name: 'Amager' },
+  ];
+  private nextOfficeId = 1;
 
   handle(req: HttpRequest<unknown>): HttpResponse<unknown> {
     const [resource, id, action] = req.url.replace(/^\/api\//, '').split('/');
 
     if (resource === 'team' && req.method === 'GET') {
       return ok([...TEAM_SEED]);
+    }
+    if (resource === 'offices' && req.method === 'GET') {
+      return ok([...this.offices].sort((a, b) => a.name.localeCompare(b.name)));
+    }
+    if (resource === 'offices' && req.method === 'POST') {
+      const { name } = req.body as { name?: unknown };
+      const normalized = typeof name === 'string' ? name.trim().normalize('NFC') : '';
+      if (!normalized || normalized.length > 255) throw this.fail(req, 400, 'Invalid office name');
+      if (this.offices.some((office) => office.name.toLowerCase() === normalized.toLowerCase())) {
+        throw this.fail(req, 409, 'Office already exists');
+      }
+      const office = { id: `office-${this.nextOfficeId++}`, name: normalized };
+      this.offices = [...this.offices, office];
+      return ok(office, 201);
     }
     if (resource === 'dispatches' && req.method === 'GET') {
       return ok(this.dispatches.map((dispatch) => this.advanceDispatch(dispatch)));
@@ -107,11 +128,13 @@ export class MockBackend {
   }
 
   private dispatch(req: HttpRequest<unknown>, item: InventoryItem): HttpResponse<unknown> {
-    const { quantity, office } = req.body as { quantity: number; office: string };
+    const { quantity, officeId } = req.body as { quantity: number; officeId: string };
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 2147483647 ||
-        typeof office !== 'string' || !office.trim() || office.trim().length > 255) {
-      throw this.fail(req, 400, 'Enter a valid quantity and office name');
+        typeof officeId !== 'string' || !officeId.trim()) {
+      throw this.fail(req, 400, 'Select a valid quantity and office');
     }
+    const office = this.offices.find((candidate) => candidate.id === officeId);
+    if (!office) throw this.fail(req, 400, 'Office not found');
     if (quantity > item.stock) throw this.fail(req, 409, 'Not enough stock available');
     const updated = { ...item, stock: item.stock - quantity };
     this.items = this.items.map((i) => (i.id === item.id ? updated : i));
@@ -122,7 +145,7 @@ export class MockBackend {
       inventoryItemId: item.id,
       itemName: item.name,
       sku: item.sku,
-      office: office.trim(),
+      office: office.name,
       quantity,
       createdAt: now,
       status: 'Packaged',

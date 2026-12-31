@@ -228,3 +228,6 @@ These items are planned work, not completed features.
 - [x] Keep and display dispatch history, including records for items deleted later.
 - [x] Allow browser `PUT` requests so storage locations can be saved.
 - [x] Simulate Packaged, Delivering, and Received stages, recording each event at least one minute apart and refreshing the history automatically.
+- [x] Select an existing office and an in-stock quantity when dispatching; the quantity menu scrolls and loads options as needed.
+- [x] Provide Lyngby, Næstved, and Amager as default offices and allow offices to be added from Settings.
+- [x] Display the existing Admin and Viewer team roster in Settings. Roles remain simulated and do not provide authentication.

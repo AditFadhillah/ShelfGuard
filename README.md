@@ -22,7 +22,7 @@ npm run build           # production build
 
 **Requires Node.js 24+** and `.env.local` with `DATABASE_URL` set.
 
-For an existing database, apply `prisma/add-storage-location.sql`, `prisma/add-office-dispatch.sql`, and `prisma/add-dispatch-status.sql` in that order using a PostgreSQL client, then run `npm run db:generate` and restart the backend. Review and recategorize existing items into the office categories; the schema changes do not remove or recategorize data. The optional `npm run db:seed` adds sample office items with illustrative stock levels and suppliers; it preserves existing SKUs and only seeds team members if the team table is empty. Review existing inventory first to avoid duplicate products with different SKUs.
+For an existing database, apply `prisma/add-storage-location.sql`, `prisma/add-office-dispatch.sql`, `prisma/add-dispatch-status.sql`, and `prisma/add-offices.sql` in that order using a PostgreSQL client, then run `npm run db:generate` and restart the backend. The office update adds Lyngby, Næstved, and Amager without changing existing inventory or team members. Review and recategorize existing items into the office categories; the schema changes do not remove or recategorize data. The optional `npm run db:seed` adds sample office items with illustrative stock levels and suppliers; it preserves existing SKUs and only seeds team members if the team table is empty. Review existing inventory first to avoid duplicate products with different SKUs.
 
 ## Features
 
@@ -30,10 +30,10 @@ For an existing database, apply `prisma/add-storage-location.sql`, `prisma/add-o
 - **Inventory** (`/inventory`): search by name or SKU, status filter, Admin-only delete with confirmation.
 - **Add item** (`/inventory/new`): reactive form with async "SKU already exists" check, suppliers list.
 - **Receive delivery** (`/inventory/:id/receive`): add stock with live preview. Open to Admins and Viewers.
-- **Send to office** (`/inventory/:id/dispatch`): record an office name and quantity, reducing stock without deleting the item. `/inventory/dispatches` shows the history, including dispatches for subsequently deleted items.
+- **Send to office** (`/inventory/:id/dispatch`): select an existing office and a quantity up to available stock, reducing stock without deleting the item. `/inventory/dispatches` shows the history, including dispatches for subsequently deleted items.
 - **Simulated delivery tracking**: new dispatches record Packaged, Delivering, and Received events. The backend advances each stage at least one minute after the previous stage and resumes after restart; if it was offline, an overdue stage advances when it restarts, then the next stage waits another minute. History refreshes automatically. These are simulated events, not confirmations from workers. Older dispatches remain marked "Before tracking" unless removed separately.
 - **Box labels** (`/inventory/:id/label`): print 1–10 identical labels on sheets, each with the item name, Code 128 barcode encoding the internal SKU, SKU, and print date. Stored locations are not shown on labels.
-- **Settings** (`/settings`): team table, Admin only (redirects with warning for Viewers).
+- **Settings** (`/settings`): view the Admin and Viewer team roster and add offices (Admin UI only). The role switcher and team roster are simulated; they do not provide authentication or backend authorization.
 - **Database-first**: all changes persist to PostgreSQL via Prisma ORM. Real HTTP API, no mocking.
 
 ## Architecture
@@ -171,6 +171,10 @@ DispatchEvent
   status: String
   createdAt: DateTime
 
+Office
+  id: String (PK)
+  name: String (case-insensitive unique)
+
 Supplier
   id: String (PK)
   name: String
@@ -200,8 +204,10 @@ TeamMember
 | PUT | `/api/inventory/:id` | Update item | InventoryService → server.ts |
 | DELETE | `/api/inventory/:id` | Delete item | InventoryService → server.ts |
 | POST | `/api/inventory/:id/receive` | Add received stock | InventoryService → server.ts |
-| POST | `/api/inventory/:id/dispatch` | Send stock to a named office | InventoryService → server.ts |
+| POST | `/api/inventory/:id/dispatch` | Send stock to an existing office using `officeId` | InventoryService → server.ts |
 | GET | `/api/dispatches` | List office dispatch history | InventoryService → server.ts |
+| GET, POST | `/api/offices` | List or add offices | OfficeService → server.ts |
+| GET | `/api/team` | List team members | TeamService → server.ts |
 
 ### Component Relationships
 
@@ -318,6 +324,7 @@ prisma/
   seed.ts             Optional office sample inventory and team seed
   add-storage-location.sql  Additive schema update for existing databases
   add-office-dispatch.sql   Add dispatch history table for existing databases
+  add-offices.sql           Add offices and default destinations
 ```
 
 ## Development Workflow

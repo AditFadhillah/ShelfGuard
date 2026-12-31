@@ -6,18 +6,33 @@
       <form [formGroup]="form" (ngSubmit)="submit()" class="form">
         <mat-form-field>
           <mat-label>Office name</mat-label>
-          <input matInput formControlName="office" maxlength="255" />
-          <mat-error>Enter an office name</mat-error>
+          <mat-select formControlName="office">
+            @for (office of offices() ?? []; track office.id) {
+              <mat-option [value]="office.id">{{ office.name }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>Select an office</mat-error>
+          @if (officesFailed()) {
+            <mat-hint>Could not load offices. Reload the page to retry.</mat-hint>
+          } @else if (offices() === null) {
+            <mat-hint>Loading offices...</mat-hint>
+          } @else if (!offices()!.length) {
+            <mat-hint>No offices available. Add one in Settings.</mat-hint>
+          }
         </mat-form-field>
         <mat-form-field>
           <mat-label>Quantity to send</mat-label>
-          <input matInput type="number" formControlName="quantity" min="1" [max]="item.stock" step="1" />
+          <mat-select #quantitySelect formControlName="quantity" (openedChange)="onQuantityPanel($event)">
+            @for (quantity of quantities(); track quantity) {
+              <mat-option [value]="quantity">{{ quantity }}</mat-option>
+            }
+          </mat-select>
           @if (newStock() !== null) {
             <mat-hint>Remaining stock: {{ newStock() }}</mat-hint>
-          } @else if (quantity.value && quantity.value > item.stock) {
-            <mat-hint>Cannot send more than the available stock</mat-hint>
+          } @else if (item.stock === 0) {
+            <mat-hint>No stock available</mat-hint>
           }
-          <mat-error>Enter a whole number, 1 or more</mat-error>
+          <mat-error>Select a quantity</mat-error>
         </mat-form-field>
         <div class="actions">
           <button mat-button type="button" (click)="router.navigateByUrl('/inventory')">Cancel</button>
