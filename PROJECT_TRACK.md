@@ -227,3 +227,4 @@ These items are planned work, not completed features.
 - [x] Prevent dispatches from exceeding available stock, including concurrent requests.
 - [x] Keep and display dispatch history, including records for items deleted later.
 - [x] Allow browser `PUT` requests so storage locations can be saved.
+- [x] Simulate Packaged, Delivering, and Received stages, recording each event at least one minute apart and refreshing the history automatically.

@@ -32,6 +32,14 @@ export interface InventoryItem {
 
 export type NewInventoryItem = Omit<InventoryItem, 'id'>;
 
+export type DispatchStatus = 'Packaged' | 'Delivering' | 'Received';
+
+export interface DispatchEvent {
+  id: string;
+  status: DispatchStatus;
+  createdAt: string;
+}
+
 export interface OfficeDispatch {
   id: string;
   inventoryItemId: string | null;
@@ -40,6 +48,8 @@ export interface OfficeDispatch {
   office: string;
   quantity: number;
   createdAt: string;
+  status: DispatchStatus | null;
+  events: DispatchEvent[];
 }
 
 export function getStockStatus(stock: number): StockStatus {

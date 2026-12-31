@@ -1,14 +1,19 @@
 <a mat-button routerLink="/inventory">Back to inventory</a>
 <h1>Office dispatch history</h1>
+<p>Statuses are simulated; no workers or offices are notified.</p>
 @if (loading()) {
   <p>Loading dispatch history...</p>
-} @else if (failed()) {
-  <p>Could not load dispatch history.</p>
-} @else if (!dispatches().length) {
-  <p>No office dispatches yet.</p>
 } @else {
+  @if (failed()) {
+    <p>Could not refresh dispatch history. Retrying automatically.</p>
+  }
+  @if (!failed() && !dispatches().length) {
+    <p>No office dispatches yet.</p>
+  }
+  @if (dispatches().length) {
+  <div class="table-container" role="region" aria-label="Office dispatch history" tabindex="0">
   <table>
-    <thead><tr><th>Date</th><th>Item</th><th>SKU</th><th>Office</th><th>Quantity</th></tr></thead>
+    <thead><tr><th>Date</th><th>Item</th><th>SKU</th><th>Office</th><th>Quantity</th><th>Status</th><th>Simulated history</th></tr></thead>
     <tbody>
       @for (dispatch of dispatches(); track dispatch.id) {
         <tr>
@@ -17,8 +22,22 @@
           <td>{{ dispatch.sku }}</td>
           <td>{{ dispatch.office }}</td>
           <td>{{ dispatch.quantity }}</td>
+          <td>{{ dispatch.status || 'Before tracking' }}</td>
+          <td>
+            @if (dispatch.events.length) {
+              <ol>
+                @for (event of dispatch.events; track event.id) {
+                  <li>{{ event.status }} — {{ event.createdAt | date:'medium' }}</li>
+                }
+              </ol>
+            } @else {
+              No simulated events recorded
+            }
+          </td>
         </tr>
       }
     </tbody>
   </table>
+  </div>
+  }
 }

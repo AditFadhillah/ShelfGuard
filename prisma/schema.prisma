@@ -31,6 +31,21 @@ model OfficeDispatch {
   office          String         @db.VarChar(255)
   quantity        Int
   createdAt       DateTime       @default(now())
+  status          String?        @db.VarChar(20)
+  statusChangedAt DateTime?
+  events          DispatchEvent[]
+
+  @@index([status, statusChangedAt])
+}
+
+model DispatchEvent {
+  id         String         @id @default(cuid())
+  dispatchId String
+  dispatch   OfficeDispatch @relation(fields: [dispatchId], references: [id], onDelete: Cascade)
+  status     String         @db.VarChar(20)
+  createdAt  DateTime       @default(now())
+
+  @@unique([dispatchId, status])
 }
 
 model Supplier {

@@ -95,7 +95,8 @@ describe('InventoryService (against the mock backend)', () => {
     expect((await firstValueFrom(service.getById('itm-001'))).stock).toBe(0);
     await firstValueFrom(service.delete('itm-001'));
     expect(await firstValueFrom(service.dispatchHistory())).toMatchObject([
-      { inventoryItemId: null, itemName: 'Wireless Mouse', sku: 'ELE-10001', quantity: 42, office: 'Main office' },
+      { inventoryItemId: null, itemName: 'Wireless Mouse', sku: 'ELE-10001', quantity: 42, office: 'Main office',
+        status: 'Packaged', events: [{ status: 'Packaged' }] },
     ]);
   });
 

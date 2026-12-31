@@ -8,6 +8,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool } from 'pg';
 import { ITEM_CATEGORIES, ItemCategory } from '../../src/app/core/models/inventory.model';
 import { corsOptions } from './cors-options';
+import { advanceDispatches, DISPATCH_TIMER_INTERVAL_MS } from './dispatch-timer';
 
 interface InventoryWriteBody {
   name?: string;
@@ -320,6 +321,7 @@ app.post<{ Params: { id: string }; Body: { quantity: number; office: string } }>
           return { error: exists ? 'insufficient' as const : 'missing' as const };
         }
         const item = await tx.inventoryItem.findUniqueOrThrow({ where: { id }, include: { suppliers: true } });
+        const now = new Date();
         await tx.officeDispatch.create({
           data: {
             inventoryItemId: item.id,
@@ -327,6 +329,10 @@ app.post<{ Params: { id: string }; Body: { quantity: number; office: string } }>
             sku: item.sku,
             office: office.trim(),
             quantity,
+            createdAt: now,
+            status: 'Packaged',
+            statusChangedAt: now,
+            events: { create: { status: 'Packaged', createdAt: now } },
           },
         });
         return { item };
@@ -344,7 +350,10 @@ app.post<{ Params: { id: string }; Body: { quantity: number; office: string } }>
 
 app.get('/api/dispatches', async (request, reply) => {
   try {
-    return await prisma.officeDispatch.findMany({ orderBy: { createdAt: 'desc' } });
+    return await prisma.officeDispatch.findMany({
+      orderBy: { createdAt: 'desc' },
+      include: { events: { orderBy: { createdAt: 'asc' } } },
+    });
   } catch (error) {
     request.log.error(error);
     return reply.status(500).send({ error: 'Failed to load dispatch history' });
@@ -369,6 +378,20 @@ const start = async () => {
     await prisma.$queryRaw`SELECT 1`;
     console.log('✅ Database connected');
 
+    await advanceDispatches(prisma);
+    let ticking = false;
+    const timer = setInterval(async () => {
+      if (ticking) return;
+      ticking = true;
+      try {
+        await advanceDispatches(prisma);
+      } catch (error) {
+        app.log.error(error, 'Failed to advance simulated deliveries');
+      } finally {
+        ticking = false;
+      }
+    }, DISPATCH_TIMER_INTERVAL_MS);
+    app.addHook('onClose', async () => { clearInterval(timer); });
     await app.listen({ port: PORT as number, host: '0.0.0.0' });
     console.log(`✅ Server running at http://localhost:${PORT}`);
   } catch (error) {

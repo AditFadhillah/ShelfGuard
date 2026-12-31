@@ -20,7 +20,7 @@ export class MockBackend {
       return ok([...TEAM_SEED]);
     }
     if (resource === 'dispatches' && req.method === 'GET') {
-      return ok([...this.dispatches]);
+      return ok(this.dispatches.map((dispatch) => this.advanceDispatch(dispatch)));
     }
     if (resource === 'inventory') {
       return this.inventoryRoute(req, id, action);
@@ -115,16 +115,34 @@ export class MockBackend {
     if (quantity > item.stock) throw this.fail(req, 409, 'Not enough stock available');
     const updated = { ...item, stock: item.stock - quantity };
     this.items = this.items.map((i) => (i.id === item.id ? updated : i));
+    const id = `dispatch-${this.nextDispatchId++}`;
+    const now = new Date().toISOString();
     this.dispatches.unshift({
-      id: `dispatch-${this.nextDispatchId++}`,
+      id,
       inventoryItemId: item.id,
       itemName: item.name,
       sku: item.sku,
       office: office.trim(),
       quantity,
-      createdAt: new Date().toISOString(),
+      createdAt: now,
+      status: 'Packaged',
+      events: [{ id: `${id}-packaged`, status: 'Packaged', createdAt: now }],
     });
     return ok(updated);
+  }
+
+  private advanceDispatch(dispatch: OfficeDispatch): OfficeDispatch {
+    const events = [...dispatch.events];
+    const last = events[events.length - 1];
+    const next = last?.status === 'Packaged' ? 'Delivering' : last?.status === 'Delivering' ? 'Received' : null;
+    if (!next || Date.now() - new Date(last.createdAt).getTime() < 60_000) return dispatch;
+    const updated: OfficeDispatch = {
+      ...dispatch,
+      status: next,
+      events: [...events, { id: `${dispatch.id}-${next}`, status: next, createdAt: new Date().toISOString() }],
+    };
+    this.dispatches = this.dispatches.map((item) => item.id === dispatch.id ? updated : item);
+    return updated;
   }
 
   private fail(req: HttpRequest<unknown>, status: number, message: string): HttpErrorResponse {
